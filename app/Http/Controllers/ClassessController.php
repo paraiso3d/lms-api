@@ -76,7 +76,71 @@ class ClassessController extends Controller
         ]);
     }
 
+    public function listArchivedClasses()
+    {
+        $user = auth()->user();
 
+        $user->load('role');
+
+        $query = ClassModel::where('is_archived', 1)
+            ->with([
+                'teacher',
+
+                // Load assigned topics
+                'topics:id,topic_name',
+
+                'assignments' => function ($q) {
+                    $q->with([
+                        'topic:id,topic_name'
+                    ])
+                        ->select(
+                            'id',
+                            'class_id',
+                            'title',
+                            'due_date',
+                            'max_points',
+                            'topic_id',
+                            'is_archived'
+                        )
+                        ->orderBy('created_at', 'desc');
+                },
+
+                'quizzes' => function ($q) {
+                    $q->select(
+                        'id',
+                        'class_id',
+                        'title',
+                        'due_date',
+                        'is_archived'
+                    )
+                        ->orderBy('created_at', 'desc');
+                }
+            ])
+            ->orderBy('id', 'asc');
+
+        $role = strtolower($user->role->role_name ?? '');
+
+        if ($role === 'teacher') {
+            $query->where('teacher_id', $user->id);
+        } elseif ($role === 'student') {
+            $query->whereHas('students', function ($q) use ($user) {
+                $q->where('student_id', $user->id);
+            });
+        } elseif ($role !== 'admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized',
+            ], 403);
+        }
+
+        $classes = $query->get();
+
+        return response()->json([
+            'success'   => true,
+            'role_name' => $user->role->role_name ?? null,
+            'data'      => $classes,
+        ]);
+    }
 
 
     public function getClassPeople($classId)

@@ -62,6 +62,7 @@ Route::post('archive/users/{id}', [UserController::class, 'archiveUser']);
 
 //CLASSES
 Route::middleware('auth:sanctum')->get('/classes', [ClassessController::class, 'listActiveClasses']);
+Route::middleware('auth:sanctum')->get('/archive/classes', [ClassessController::class, 'listArchivedClasses']);
 Route::get('/classes/{classId}/people', [ClassessController::class, 'getClassPeople']);
 Route::get('/classes/{classId}/grades', [ClassessController::class, 'getClassGrades']);
 Route::get('/classes/{id}', [ClassessController::class, 'getClass']);
@@ -69,6 +70,8 @@ Route::middleware('auth:sanctum')->post('create/classes', [ClassessController::c
 Route::middleware('auth:sanctum')->post('join/classes', [ClassessController::class, 'joinClass']);
 Route::post('update/classes/{id}', [ClassessController::class, 'updateClass']);
 Route::post('archive/classes/{id}', [ClassessController::class, 'archiveClass']);
+Route::post('restore/classes/{id}', [ClassessController::class, 'restoreClass']);
+
 
 // ASSIGNMENTS
 Route::middleware('auth:sanctum')->post('create/assignments', [AssignmentController::class, 'createAssignment']);
