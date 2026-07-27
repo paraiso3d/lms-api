@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Topic;
 use Illuminate\Http\Request;
 use App\Models\Classess;
+use App\Models\Assignment;
 
 
 class TopicController extends Controller
@@ -15,8 +16,9 @@ class TopicController extends Controller
     public function createTopic(Request $request)
     {
         $request->validate([
-            'topic_name' => 'required|string|max:255|unique:topics,topic_name',
-            'class_id'   => 'required|exists:classes,id',
+            'topic_name'    => 'required|string|max:255|unique:topics,topic_name',
+            'class_id'      => 'required|exists:classes,id',
+            'assignment_id' => 'required|exists:assignments,id',
         ]);
 
         // Create the topic
@@ -24,16 +26,25 @@ class TopicController extends Controller
             'topic_name' => $request->topic_name,
         ]);
 
-        // Assign the topic to the class
+        // Attach topic to class
         $class = Classess::findOrFail($request->class_id);
         $class->topics()->attach($topic->id);
 
+        // Assign the topic to the specified assignment
+        $assignment = Assignment::where('id', $request->assignment_id)
+            ->where('class_id', $request->class_id)
+            ->firstOrFail();
+
+        $assignment->update([
+            'topic_id' => $topic->id,
+        ]);
+
         return response()->json([
             'success' => true,
-            'message' => 'Topic created and assigned to class successfully.',
+            'message' => 'Topic created and assigned successfully.',
             'data' => [
                 'topic' => $topic,
-                'class_id' => $class->id,
+                'assignment' => $assignment,
             ],
         ], 201);
     }
