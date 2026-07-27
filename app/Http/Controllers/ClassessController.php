@@ -404,40 +404,72 @@ class ClassessController extends Controller
         }
 
         $students = $class->students->map(function ($student) use ($class) {
+
             $assignmentTotal = 0;
             $assignmentMax = 0;
 
-            // Assignments
-            foreach ($class->assignments as $assignment) {
-                $submission = $assignment->submissions->firstWhere('student_id', $student->id);
-                if ($submission) {
-                    $assignmentTotal += $submission->grade ?? 0;
-                }
+            $assignments = $class->assignments->map(function ($assignment) use ($student, &$assignmentTotal, &$assignmentMax) {
+
+                $submission = $assignment->submissions
+                    ->firstWhere('student_id', $student->id);
+
+                $score = $submission->grade ?? 0;
+
+                $assignmentTotal += $score;
                 $assignmentMax += $assignment->max_points;
-            }
+
+                return [
+                    'assignment_id' => $assignment->id,
+                    'title' => $assignment->title,
+                    'max_points' => $assignment->max_points,
+                    'score' => $score,
+                    'submitted' => $submission ? true : false,
+                    'submission_id' => $submission?->id,
+                ];
+            });
 
             $quizTotal = 0;
             $quizMax = 0;
 
-            // Quizzes
-            foreach ($class->quizzes as $quiz) {
-                $submission = $quiz->submissions->firstWhere('student_id', $student->id);
-                if ($submission) {
-                    $quizTotal += $submission->score ?? 0;
-                }
+            $quizzes = $class->quizzes->map(function ($quiz) use ($student, &$quizTotal, &$quizMax) {
+
+                $submission = $quiz->submissions
+                    ->firstWhere('student_id', $student->id);
+
+                $score = $submission->score ?? 0;
+
+                $quizTotal += $score;
                 $quizMax += $quiz->total_points;
-            }
+
+                return [
+                    'quiz_id' => $quiz->id,
+                    'title' => $quiz->title,
+                    'total_points' => $quiz->total_points,
+                    'score' => $score,
+                    'submitted' => $submission ? true : false,
+                    'submission_id' => $submission?->id,
+                ];
+            });
 
             $overallPercentage = ($assignmentMax + $quizMax) > 0
                 ? round((($assignmentTotal + $quizTotal) / ($assignmentMax + $quizMax)) * 100)
                 : null;
 
             return [
+                'student_id' => $student->id,
                 'student_name' => trim($student->first_name . ' ' . $student->last_name),
-                'email'        => $student->email,
-                'assignments'  => "{$assignmentTotal}/{$assignmentMax}",
-                'quizzes'      => "{$quizTotal}/{$quizMax}",
-                'average'      => $overallPercentage !== null ? "{$overallPercentage}%" : '-',
+                'email' => $student->email,
+
+                // Detailed assignments
+                'assignment_details' => $assignments,
+
+                // Detailed quizzes
+                'quiz_details' => $quizzes,
+
+                // Totals
+                'assignments' => "{$assignmentTotal}/{$assignmentMax}",
+                'quizzes' => "{$quizTotal}/{$quizMax}",
+                'average' => $overallPercentage !== null ? "{$overallPercentage}%" : '-',
             ];
         });
 
