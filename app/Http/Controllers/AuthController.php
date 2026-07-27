@@ -30,6 +30,29 @@ class AuthController extends Controller
             ], 401);
         }
 
+        // Check approval status
+        if ($user->approval_status === 'Pending') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Your account is awaiting administrator approval.'
+            ], 403);
+        }
+
+        if ($user->approval_status === 'Rejected') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Your registration has been rejected.'
+            ], 403);
+        }
+
+        // Check if blocked
+        if ($user->is_blocked) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Your account has been blocked. Please contact the administrator.'
+            ], 403);
+        }
+
         // Create token
         $token = $user->createToken('auth_token')->plainTextToken;
 
@@ -42,7 +65,6 @@ class AuthController extends Controller
             ]
         ]);
     }
-
 
 
     // ============================
