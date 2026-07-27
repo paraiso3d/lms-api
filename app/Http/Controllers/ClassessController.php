@@ -7,6 +7,75 @@ use Illuminate\Http\Request;
 
 class ClassessController extends Controller
 {
+
+    // Remove a student from a class
+    public function removeStudent(Request $request, $classId, $studentId)
+    {
+        $user = auth()->user();
+
+        $class = ClassModel::find($classId);
+
+        if (!$class) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Class not found.',
+            ], 404);
+        }
+
+        // Only the class teacher or an admin can remove students
+        if (
+            $class->teacher_id != $user->id &&
+            strtolower($user->role->role_name ?? '') !== 'admin'
+        ) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized.',
+            ], 403);
+        }
+
+        if (!$class->students()->where('student_id', $studentId)->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Student is not enrolled in this class.',
+            ], 404);
+        }
+
+        $class->students()->detach($studentId);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Student removed from the class successfully.',
+        ]);
+    }
+
+    // Leave a class
+    public function leaveClass($classId)
+    {
+        $user = auth()->user();
+
+        $class = ClassModel::find($classId);
+
+        if (!$class) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Class not found.',
+            ], 404);
+        }
+
+        if (!$class->students()->where('student_id', $user->id)->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You are not enrolled in this class.',
+            ], 404);
+        }
+
+        $class->students()->detach($user->id);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'You have successfully left the class.',
+        ]);
+    }
     /**
      * List all active classes.
      */

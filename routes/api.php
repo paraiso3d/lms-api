@@ -71,6 +71,8 @@ Route::middleware('auth:sanctum')->post('join/classes', [ClassessController::cla
 Route::post('update/classes/{id}', [ClassessController::class, 'updateClass']);
 Route::post('archive/classes/{id}', [ClassessController::class, 'archiveClass']);
 Route::post('restore/classes/{id}', [ClassessController::class, 'restoreClass']);
+Route::post('leave/classes/{id}', [ClassessController::class, 'leaveClass']);
+Route::post('remove/classes/{classId}/{studentId}', [ClassessController::class, 'removeStudent']);
 
 
 // ASSIGNMENTS
