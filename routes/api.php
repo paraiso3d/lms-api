@@ -10,7 +10,7 @@ use App\Http\Controllers\QuizController;
 use App\Http\Controllers\DiscussionController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TopicController;
-
+use App\Http\Controllers\AdminController;
 /*
 |--------------------------------------------------------------------------
 | API Routes
@@ -20,6 +20,24 @@ use App\Http\Controllers\TopicController;
 
 //TEST
 
+
+
+
+Route::middleware('auth:sanctum')->prefix('admin')->group(function () {
+
+    // User Listings
+    Route::get('/users', [AdminController::class, 'getUsers']);
+    Route::get('/users/pending', [AdminController::class, 'pendingUsers']);
+    Route::get('/users/approved', [AdminController::class, 'approvedUsers']);
+    Route::get('/users/rejected', [AdminController::class, 'rejectedUsers']);
+    Route::get('/users/blocked', [AdminController::class, 'blockedUsers']);
+
+    // User Actions
+    Route::put('/users/{id}/approve', [AdminController::class, 'approveUser']);
+    Route::put('/users/{id}/reject', [AdminController::class, 'rejectUser']);
+    Route::put('/users/{id}/block', [AdminController::class, 'blockUser']);
+    Route::put('/users/{id}/unblock', [AdminController::class, 'unblockUser']);
+});
 
 //AUTH
 Route::post('/login', [AuthController::class, 'login']);
