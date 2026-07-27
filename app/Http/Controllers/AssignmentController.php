@@ -11,6 +11,8 @@ use Carbon\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use App\Models\SubmissionComment;
+use App\Models\Topic;
+use App\Models\Classess;
 
 class AssignmentController extends Controller
 {
@@ -25,17 +27,42 @@ class AssignmentController extends Controller
             'instructions'  => 'nullable|string',
             'max_points'    => 'required|integer',
             'due_date'      => 'nullable|date',
+
+            // Either select an existing topic or provide a new one
             'topic_id'      => 'nullable|exists:topics,id',
+            'topic_name'    => 'nullable|string|max:255',
+
             'attachments.*' => 'nullable|file|max:50240',
         ]);
 
+        $topicId = $request->topic_id;
+
+        // Create a new topic if no topic_id was selected
+        if (!$topicId && $request->filled('topic_name')) {
+
+            // Create the topic (or get it if it already exists)
+            $topic = Topic::firstOrCreate([
+                'topic_name' => $request->topic_name,
+            ]);
+
+            // Attach the topic to the class if not already attached
+            $class = Classess::findOrFail($request->class_id);
+
+            if (!$class->topics()->where('topics.id', $topic->id)->exists()) {
+                $class->topics()->attach($topic->id);
+            }
+
+            $topicId = $topic->id;
+        }
+
+        // Create the assignment
         $assignment = Assignment::create([
             'class_id'     => $request->class_id,
             'title'        => $request->title,
             'instructions' => $request->instructions,
             'max_points'   => $request->max_points,
             'due_date'     => $request->due_date,
-            'topic_id'     => $request->topic_id,
+            'topic_id'     => $topicId,
             'created_by'   => auth()->id(),
         ]);
 
@@ -44,9 +71,9 @@ class AssignmentController extends Controller
 
         if ($request->hasFile('attachments')) {
             foreach ($request->file('attachments') as $index => $file) {
+
                 $path = $this->saveFileToPublic($file, 'assignment');
 
-                // Use the provided file_name if available, otherwise fallback
                 $originalName = $fileNames[$index] ?? $file->getClientOriginalName();
 
                 AssignmentAttachment::create([
