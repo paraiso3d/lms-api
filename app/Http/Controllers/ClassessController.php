@@ -124,12 +124,23 @@ class ClassessController extends Controller
         $role = strtolower($user->role->role_name ?? '');
 
         if ($role === 'teacher') {
+
             $query->where('teacher_id', $user->id);
         } elseif ($role === 'student') {
+
+            // Check if the student has any pending join requests
+            $pendingClasses = ClassModel::whereHas('students', function ($q) use ($user) {
+                $q->where('student_id', $user->id)
+                    ->wherePivot('approval_status', 'Pending');
+            })->get(['id', 'class_name', 'class_code']);
+
+            // Only show approved classes
             $query->whereHas('students', function ($q) use ($user) {
-                $q->where('student_id', $user->id);
+                $q->where('student_id', $user->id)
+                    ->wherePivot('approval_status', 'Approved');
             });
         } elseif ($role !== 'admin') {
+
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthorized',
@@ -139,12 +150,16 @@ class ClassessController extends Controller
         $classes = $query->get();
 
         return response()->json([
-            'success'   => true,
+            'success' => true,
             'role_name' => $user->role->role_name ?? null,
-            'data'      => $classes,
+            'message' => isset($pendingClasses) && $pendingClasses->isNotEmpty()
+                ? 'You have class join request(s) waiting for teacher approval.'
+                : null,
+            'pending_classes' => $pendingClasses ?? [],
+            'data' => $classes,
         ]);
     }
-
+    
     public function listArchivedClasses()
     {
         $user = auth()->user();
