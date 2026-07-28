@@ -393,6 +393,65 @@ class ClassessController extends Controller
         ]);
     }
 
+    public function approveStudent($classId, $studentId)
+    {
+        $teacher = auth()->user();
+
+        $class = ClassModel::where('id', $classId)
+            ->where('teacher_id', $teacher->id)
+            ->firstOrFail();
+
+        $class->students()->updateExistingPivot($studentId, [
+            'approval_status' => 'Approved',
+            'approved_by' => $teacher->id,
+            'approved_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Student approved successfully.',
+        ]);
+    }
+
+    public function getPendingStudents($classId)
+    {
+        $user = auth()->user();
+
+        $class = ClassModel::find($classId);
+
+        if (!$class) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Class not found.',
+            ], 404);
+        }
+
+        // Only the class teacher or an admin can view pending requests
+        if ($user->role->role_name !== 'Admin' && $class->teacher_id != $user->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized.',
+            ], 403);
+        }
+
+        $pendingStudents = $class->students()
+            ->wherePivot('approval_status', 'Pending')
+            ->select(
+                'users.id',
+                'users.first_name',
+                'users.last_name',
+                'users.email',
+                'users.avatar'
+            )
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $pendingStudents,
+        ]);
+    }
+
 
     /**
      * Get class details by ID.
