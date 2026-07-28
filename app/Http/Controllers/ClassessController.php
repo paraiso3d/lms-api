@@ -342,21 +342,54 @@ class ClassessController extends Controller
             ], 404);
         }
 
-        // Check if already joined
-        if ($class->students()->where('student_id', $student->id)->exists()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'You already joined this class.',
-            ], 409);
+        // Check existing join request/enrollment
+        $existing = $class->students()
+            ->where('student_id', $student->id)
+            ->first();
+
+        if ($existing) {
+
+            switch ($existing->pivot->approval_status) {
+
+                case 'Pending':
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Your join request is still pending teacher approval.',
+                    ], 409);
+
+                case 'Approved':
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'You are already enrolled in this class.',
+                    ], 409);
+
+                case 'Rejected':
+                    // Allow student to send another request
+                    $class->students()->updateExistingPivot($student->id, [
+                        'approval_status' => 'Pending',
+                        'approved_by' => null,
+                        'approved_at' => null,
+                        'rejection_reason' => null,
+                        'updated_at' => now(),
+                    ]);
+
+                    return response()->json([
+                        'success' => true,
+                        'message' => 'Your join request has been resubmitted. Waiting for teacher approval.',
+                    ]);
+            }
         }
 
-        // Attach student
-        $class->students()->attach($student->id);
+        // Create pending request
+        $class->students()->attach($student->id, [
+            'approval_status' => 'Pending',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
         return response()->json([
             'success' => true,
-            'message' => 'Successfully joined the class.',
-            'data' => $class->load(['teacher', 'students']),
+            'message' => 'Join request sent successfully. Waiting for teacher approval.',
         ]);
     }
 
