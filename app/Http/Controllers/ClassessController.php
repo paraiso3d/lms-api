@@ -131,13 +131,13 @@ class ClassessController extends Controller
             // Check if the student has any pending join requests
             $pendingClasses = ClassModel::whereHas('students', function ($q) use ($user) {
                 $q->where('student_id', $user->id)
-                    ->wherePivot('approval_status', 'Pending');
+                    ->where('class_student.approval_status', 'Pending');
             })->get(['id', 'class_name', 'class_code']);
 
             // Only show approved classes
             $query->whereHas('students', function ($q) use ($user) {
                 $q->where('student_id', $user->id)
-                    ->wherePivot('approval_status', 'Approved');
+                    ->where('class_student.approval_status', 'Approved');
             });
         } elseif ($role !== 'admin') {
 
@@ -159,7 +159,7 @@ class ClassessController extends Controller
             'data' => $classes,
         ]);
     }
-    
+
     public function listArchivedClasses()
     {
         $user = auth()->user();
