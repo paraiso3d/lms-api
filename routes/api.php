@@ -75,7 +75,7 @@ Route::post('leave/classes/{id}', [ClassessController::class, 'leaveClass']);
 Route::post('remove/classes/{classId}/{studentId}', [ClassessController::class, 'removeStudent']);
 
 Route::get('/classes/{classId}/pending-students', [ClassessController::class, 'getPendingStudents'])->middleware('auth:sanctum');
-Route::post('approve/classes/{classId}/{studentId}', [ClassessController::class, 'approveStudent']);
+Route::post('approve/classes/{classId}/{studentId}', [ClassessController::class, 'approveStudent'])->middleware('auth:sanctum');
 
 // ASSIGNMENTS
 Route::middleware('auth:sanctum')->post('create/assignments', [AssignmentController::class, 'createAssignment']);
