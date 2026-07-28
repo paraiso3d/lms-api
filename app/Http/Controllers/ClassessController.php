@@ -464,7 +464,11 @@ class ClassessController extends Controller
             ->where('is_archived', 0)
             ->with([
                 'teacher',
-                'students',
+
+                // Only approved students
+                'students' => function ($q) {
+                    $q->wherePivot('approval_status', 'Approved');
+                },
 
                 // Assigned topics
                 'topics:id,topic_name',
@@ -535,7 +539,6 @@ class ClassessController extends Controller
             'data' => $class,
         ]);
     }
-
     /**
      * Update an existing class.
      */

@@ -45,7 +45,14 @@ class Classess extends Model
             'class_student',
             'class_id',
             'student_id'
-        )->withTimestamps();
+        )
+            ->withPivot([
+                'approval_status',
+                'approved_by',
+                'approved_at',
+                'rejection_reason',
+            ])
+            ->withTimestamps();
     }
     public function assignments()
     {
