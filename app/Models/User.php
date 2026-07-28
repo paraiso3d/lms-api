@@ -21,6 +21,16 @@ class User extends Authenticatable
         'role_id',
         'avatar',
         'is_archived',
+
+        'approval_status',
+        'approved_by',
+        'approved_at',
+        'rejection_reason',
+
+        'is_blocked',
+        'blocked_by',
+        'blocked_at',
+        'block_reason',
     ];
 
     protected $hidden = [
@@ -31,6 +41,9 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'is_archived' => 'boolean',
+        'is_blocked' => 'boolean',
+        'approved_at' => 'datetime',
+        'blocked_at' => 'datetime',
     ];
 
     // AUTO HASH PASSWORD
