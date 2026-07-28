@@ -33,10 +33,10 @@ Route::middleware('auth:sanctum')->prefix('admin')->group(function () {
     Route::get('/users/blocked', [AdminController::class, 'blockedUsers']);
 
     // User Actions
-    Route::put('/users/{id}/approve', [AdminController::class, 'approveUser']);
-    Route::put('/users/{id}/reject', [AdminController::class, 'rejectUser']);
-    Route::put('/users/{id}/block', [AdminController::class, 'blockUser']);
-    Route::put('/users/{id}/unblock', [AdminController::class, 'unblockUser']);
+    Route::post('/users/{id}/approve', [AdminController::class, 'approveUser']);
+    Route::post('/users/{id}/reject', [AdminController::class, 'rejectUser']);
+    Route::post('/users/{id}/block', [AdminController::class, 'blockUser']);
+    Route::post('/users/{id}/unblock', [AdminController::class, 'unblockUser']);
 });
 
 //AUTH
