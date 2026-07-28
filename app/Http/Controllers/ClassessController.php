@@ -427,14 +427,12 @@ class ClassessController extends Controller
             ], 404);
         }
 
-        // Only the class teacher or an admin can view pending requests
-        if ($user->role->role_name !== 'Admin' && $class->teacher_id != $user->id) {
+        if ($user->role->role_name !== 'admin' && $class->teacher_id != $user->id) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthorized.',
             ], 403);
         }
-
         $pendingStudents = $class->students()
             ->wherePivot('approval_status', 'Pending')
             ->select(
@@ -443,6 +441,10 @@ class ClassessController extends Controller
                 'users.last_name',
                 'users.email',
                 'users.avatar'
+            )
+            ->withPivot(
+                'approval_status',
+                'created_at'
             )
             ->get();
 
