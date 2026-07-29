@@ -72,7 +72,7 @@ class CalendarController extends Controller
     {
         $user = auth()->user();
 
-        if ($user->role->role_name === 'Teacher') {
+        if ($user->role->role_name === 'teacher') {
 
             $classes = Classess::where('teacher_id', $user->id)
                 ->where('is_archived', 0)
