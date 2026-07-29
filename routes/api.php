@@ -11,6 +11,7 @@ use App\Http\Controllers\DiscussionController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TopicController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\CalendarController;
 /*
 |--------------------------------------------------------------------------
 | API Routes
@@ -120,6 +121,10 @@ Route::get('/topics/{id}', [TopicController::class, 'getTopicID']);
 Route::post('/create/topics', [TopicController::class, 'createTopic']);
 Route::post('/update/topics/{id}', [TopicController::class, 'updateTopic']);
 Route::post('/archive/topics/{id}', [TopicController::class, 'deleteTopic']);
+
+//Calendar
+Route::middleware('auth:sanctum')->get('/calendar', [CalendarController::class, 'getCalendar']);
+Route::middleware('auth:sanctum')->get('/calendar/classes', [CalendarController::class, 'getCalendarClasses']);
 
 
 //DROPDOWN
