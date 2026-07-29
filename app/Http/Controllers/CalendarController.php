@@ -14,63 +14,57 @@ class CalendarController extends Controller
         $user = auth()->user();
 
         $query = Assignment::with([
-            'class:id,class_name',
+            'class:id,class_name,teacher_id',
             'topic:id,topic_name'
         ])
             ->where('is_archived', 0)
             ->whereNotNull('due_date');
 
-        /*
-        Filter by class
-        */
+        // Filter by selected class
         if ($request->filled('class_id')) {
             $query->where('class_id', $request->class_id);
         }
 
-        /*
-        Teachers only see their classes
-        */
-        if ($user->role == 'Teacher') {
+        // Teacher: only assignments from their own classes
+        if ($user->role->role_name === 'Teacher') {
 
             $query->whereHas('class', function ($q) use ($user) {
                 $q->where('teacher_id', $user->id);
             });
         }
 
-        /*
-        Students only see enrolled classes
-        */
-        if ($user->role == 'Student') {
+        // Student: only assignments from approved enrolled classes
+        if ($user->role->role_name === 'Student') {
 
             $query->whereHas('class.students', function ($q) use ($user) {
-                $q->where('users.id', $user->id);
+                $q->where('users.id', $user->id)
+                    ->wherePivot('approval_status', 'Approved');
             });
         }
 
-        $assignments = $query->get();
-
-        $events = $assignments->map(function ($assignment) {
-
+        $events = $query->get()->map(function ($assignment) {
             return [
                 'id' => $assignment->id,
                 'title' => $assignment->title,
                 'class_id' => $assignment->class_id,
                 'class_name' => $assignment->class->class_name,
-                'topic' => $assignment->topic?->topic_name,
+                'topic' => optional($assignment->topic)->topic_name,
                 'due_date' => $assignment->due_date,
                 'max_points' => $assignment->max_points,
 
-                // FullCalendar fields
+                // FullCalendar
                 'start' => $assignment->due_date,
                 'end' => $assignment->due_date,
                 'allDay' => true,
-                'color' => '#1a73e8'
+                'backgroundColor' => '#1a73e8',
+                'borderColor' => '#1a73e8',
+                'textColor' => '#ffffff',
             ];
         });
 
         return response()->json([
             'success' => true,
-            'events' => $events
+            'events' => $events,
         ]);
     }
 
@@ -78,16 +72,30 @@ class CalendarController extends Controller
     {
         $user = auth()->user();
 
-        if ($user->role == 'Teacher') {
+        if ($user->role->role_name === 'Teacher') {
 
-            $classes = Classess::where('teacher_id', $user->id)
-                ->select('id', 'class_name')
+            $classes = $user->classesTeaching()
+                ->where('is_archived', 0)
+                ->select(
+                    'id',
+                    'class_name',
+                    'section',
+                    'subject',
+                    'class_code'
+                )
                 ->orderBy('class_name')
                 ->get();
         } else {
 
-            $classes = $user->classes()
-                ->select('classes.id', 'class_name')
+            $classes = $user->classesEnrolled()
+                ->where('classes.is_archived', 0)
+                ->select(
+                    'classes.id',
+                    'class_name',
+                    'section',
+                    'subject',
+                    'class_code'
+                )
                 ->orderBy('class_name')
                 ->get();
         }
