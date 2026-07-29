@@ -74,35 +74,25 @@ class CalendarController extends Controller
 
         if ($user->role->role_name === 'Teacher') {
 
-            $classes = $user->classesTeaching()
+            $classes = Classess::where('teacher_id', $user->id)
                 ->where('is_archived', 0)
-                ->select(
-                    'id',
-                    'class_name',
-                    'section',
-                    'subject',
-                    'class_code'
-                )
+                ->select('id', 'class_name')
                 ->orderBy('class_name')
                 ->get();
         } else {
 
-            $classes = $user->classesEnrolled()
-                ->where('classes.is_archived', 0)
-                ->select(
-                    'classes.id',
-                    'class_name',
-                    'section',
-                    'subject',
-                    'class_code'
-                )
+            $classes = Classess::whereHas('students', function ($q) use ($user) {
+                $q->where('users.id', $user->id);
+            })
+                ->where('is_archived', 0)
+                ->select('id', 'class_name')
                 ->orderBy('class_name')
                 ->get();
         }
 
         return response()->json([
             'success' => true,
-            'classes' => $classes
+            'classes' => $classes,
         ]);
     }
 }
