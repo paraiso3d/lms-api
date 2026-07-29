@@ -73,7 +73,7 @@ Route::post('update/classes/{id}', [ClassessController::class, 'updateClass']);
 Route::post('archive/classes/{id}', [ClassessController::class, 'archiveClass']);
 Route::post('restore/classes/{id}', [ClassessController::class, 'restoreClass']);
 Route::post('leave/classes/{id}', [ClassessController::class, 'leaveClass']);
-Route::post('remove/classes/{classId}/{studentId}', [ClassessController::class, 'removeStudent']);
+Route::post('remove/classes/{classId}/{studentId}', [ClassessController::class, 'removeStudent'])->middleware('auth:sanctum');
 
 Route::get('/classes/{classId}/pending-students', [ClassessController::class, 'getPendingStudents'])->middleware('auth:sanctum');
 Route::post('approve/classes/{classId}/{studentId}', [ClassessController::class, 'approveStudent'])->middleware('auth:sanctum');
