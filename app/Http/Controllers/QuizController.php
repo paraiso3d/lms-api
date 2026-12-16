@@ -7,8 +7,11 @@ use App\Models\QuizQuestion;
 use App\Models\QuizOption;
 use App\Models\QuizSubmission;
 use App\Models\QuizAnswer;
+use App\Models\Classess;
+use App\Models\ClassNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class QuizController extends Controller
 {
@@ -18,22 +21,49 @@ class QuizController extends Controller
     public function createQuiz(Request $request)
     {
         $request->validate([
-            'class_id'    => 'required|exists:classes,id',
+            'class_id'    => 'required|integer',
             'title'       => 'required|string|max:255',
             'description' => 'nullable|string',
-            'total_points' => 'required|integer',
-            'time_limit'  => 'nullable|integer',
+            // Recalculated from the questions as they are added
+            'total_points' => 'nullable|integer|min:0',
+            'time_limit'  => 'nullable|integer|min:1',
             'due_date'    => 'nullable|date',
         ]);
+
+        $class = Classess::where('id', $request->class_id)->where('is_archived', 0)->first();
+
+        if (!$class) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Class not found'
+            ], 404);
+        }
+
+        if (!$class->isManagedBy(Auth::user())) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Only the class teacher can create quizzes'
+            ], 403);
+        }
+
         $quiz = Quiz::create([
             'class_id'     => $request->class_id,
             'title'        => $request->title,
             'description'  => $request->description,
-            'total_points' => $request->total_points,
+            'total_points' => $request->total_points ?? 0,
             'time_limit'   => $request->time_limit,
             'due_date'     => $request->due_date,
             'created_by'   => Auth::id(),
         ]);
+
+        ClassNotification::send(
+            $class,
+            $class->approvedStudentIds(),
+            'quiz',
+            'New quiz in ' . $class->class_name,
+            $quiz->title,
+            $quiz->id
+        );
 
         return response()->json([
             'success' => true,
@@ -49,9 +79,9 @@ class QuizController extends Controller
     {
         $request->validate([
             'question_text' => 'required|string',
-            'points'        => 'required|integer',
+            'points'        => 'required|integer|min:1',
             'options'       => 'required|array|min:2',
-            'options.*.option_text' => 'required|string',
+            'options.*.option_text' => 'required|string|max:500',
             'options.*.is_correct'  => 'required|boolean',
         ]);
 
@@ -64,20 +94,44 @@ class QuizController extends Controller
             ], 404);
         }
 
-        $question = QuizQuestion::create([
-            'quiz_id'       => $quizId,
-            'question_text' => $request->question_text,
-            'points'        => $request->points,
-            'question_type' => 'multiple_choice',
-        ]);
-
-        foreach ($request->options as $opt) {
-            QuizOption::create([
-                'question_id' => $question->id,
-                'option_text' => $opt['option_text'],
-                'is_correct'  => $opt['is_correct'],
-            ]);
+        if (!$quiz->class || !$quiz->class->isManagedBy(Auth::user())) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Only the class teacher can add questions'
+            ], 403);
         }
+
+        if (!collect($request->options)->contains(fn($opt) => (bool) $opt['is_correct'])) {
+            $message = 'Mark at least one option as correct';
+
+            return response()->json([
+                'success' => false,
+                'message' => $message,
+                'errors'  => ['options' => [$message]],
+            ], 422);
+        }
+
+        $question = DB::transaction(function () use ($request, $quiz) {
+            $question = QuizQuestion::create([
+                'quiz_id'       => $quiz->id,
+                'question_text' => $request->question_text,
+                'points'        => $request->points,
+                'question_type' => 'multiple_choice',
+            ]);
+
+            foreach ($request->options as $opt) {
+                QuizOption::create([
+                    'question_id' => $question->id,
+                    'option_text' => $opt['option_text'],
+                    'is_correct'  => $opt['is_correct'],
+                ]);
+            }
+
+            // Scores are the sum of question points, so the total must match
+            $quiz->update(['total_points' => $quiz->questions()->sum('points')]);
+
+            return $question;
+        });
 
         return response()->json([
             'success' => true,
@@ -222,7 +276,7 @@ class QuizController extends Controller
             : 0;
 
         $averagePercentage = $completedCount > 0
-            ? round(($averageScore / $totalPoints) * 100)
+            ? round(($averageScore / max($totalPoints, 1)) * 100)
             : 0;
 
         // students passing = >= 50% (you can adjust)
@@ -237,7 +291,7 @@ class QuizController extends Controller
                 'email'        => $s->student->email,
                 'status'       => 'Completed',
                 'score'        => "{$s->score}/{$totalPoints}",
-                'percentage'   => round(($s->score / $totalPoints) * 100),
+                'percentage'   => round(($s->score / max($totalPoints, 1)) * 100),
                 'submitted'    => $s->created_at->format('M j, g:i A'),
                 'submission_id' => $s->id,
             ];

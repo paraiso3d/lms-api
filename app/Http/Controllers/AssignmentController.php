@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use App\Models\SubmissionComment;
 use App\Models\Topic;
 use App\Models\Classess;
+use App\Models\ClassNotification;
 
 class AssignmentController extends Controller
 {
@@ -84,6 +85,17 @@ class AssignmentController extends Controller
                 ]);
             }
         }
+
+        $class = Classess::find($assignment->class_id);
+
+        ClassNotification::send(
+            $class,
+            $class->approvedStudentIds(),
+            'assignment',
+            'New assignment in ' . $class->class_name,
+            $assignment->title,
+            $assignment->id
+        );
 
         return response()->json([
             'success' => true,

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Classess as ClassModel;
+use App\Models\ClassNotification;
+use App\Models\User;
 use Illuminate\Http\Request;
 
 class ClassessController extends Controller
@@ -388,6 +390,8 @@ class ClassessController extends Controller
                         'updated_at' => now(),
                     ]);
 
+                    $this->notifyJoinRequest($class, $student);
+
                     return response()->json([
                         'success' => true,
                         'message' => 'Your join request has been resubmitted. Waiting for teacher approval.',
@@ -401,6 +405,8 @@ class ClassessController extends Controller
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+
+        $this->notifyJoinRequest($class, $student);
 
         return response()->json([
             'success' => true,
@@ -416,12 +422,21 @@ class ClassessController extends Controller
             ->where('teacher_id', $teacher->id)
             ->firstOrFail();
 
-        $class->students()->updateExistingPivot($studentId, [
+        $updated = $class->students()->updateExistingPivot($studentId, [
             'approval_status' => 'Approved',
             'approved_by' => $teacher->id,
             'approved_at' => now(),
             'updated_at' => now(),
         ]);
+
+        if ($updated) {
+            ClassNotification::send(
+                $class,
+                [$studentId],
+                'enrollment_approved',
+                'You are now enrolled in ' . $class->class_name
+            );
+        }
 
         return response()->json([
             'success' => true,
@@ -731,6 +746,18 @@ class ClassessController extends Controller
     /**
      * HELPERS
      */
+    private function notifyJoinRequest(ClassModel $class, User $student)
+    {
+        ClassNotification::send(
+            $class,
+            [$class->teacher_id],
+            'join_request',
+            'New join request in ' . $class->class_name,
+            "{$student->first_name} {$student->last_name} wants to join.",
+            $student->id
+        );
+    }
+
     private function generateClassCode()
     {
         $prefix = strtoupper(substr(uniqid(), -4)); // 4 random chars

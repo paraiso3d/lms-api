@@ -21,7 +21,7 @@ class QuizQuestion extends Model
 
     public function options()
     {
-        return $this->hasMany(QuizOption::class)
+        return $this->hasMany(QuizOption::class, 'question_id')
             ->where('is_archived', 0);
     }
 }

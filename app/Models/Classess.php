@@ -76,4 +76,40 @@ class Classess extends Model
             'topic_id'
         );
     }
+
+    public function announcements()
+    {
+        return $this->hasMany(Announcement::class, 'class_id');
+    }
+
+    /**
+     * IDs of students whose enrollment has been approved.
+     */
+    public function approvedStudentIds()
+    {
+        return $this->students()
+            ->wherePivot('approval_status', 'Approved')
+            ->pluck('users.id');
+    }
+
+    /**
+     * The class teacher and admins can manage a class.
+     */
+    public function isManagedBy(User $user)
+    {
+        return $this->teacher_id == $user->id
+            || strtolower($user->role->role_name ?? '') === 'admin';
+    }
+
+    /**
+     * Managers and approved students can see what is inside a class.
+     */
+    public function isAccessibleBy(User $user)
+    {
+        return $this->isManagedBy($user)
+            || $this->students()
+                ->where('student_id', $user->id)
+                ->wherePivot('approval_status', 'Approved')
+                ->exists();
+    }
 }
