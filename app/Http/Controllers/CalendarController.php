@@ -26,7 +26,7 @@ class CalendarController extends Controller
         }
 
         // Teacher: only assignments from their own classes
-        if ($user->role->role_name === 'Teacher') {
+        if ($user->role->role_name === 'teacher') {
 
             $query->whereHas('class', function ($q) use ($user) {
                 $q->where('teacher_id', $user->id);
@@ -34,7 +34,7 @@ class CalendarController extends Controller
         }
 
         // Student: only assignments from approved enrolled classes
-        if ($user->role->role_name === 'Student') {
+        if ($user->role->role_name === 'student') {
 
             $query->whereHas('class.students', function ($q) use ($user) {
                 $q->where('users.id', $user->id)
