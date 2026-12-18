@@ -37,8 +37,9 @@ class CalendarController extends Controller
         if ($user->role->role_name === 'student') {
 
             $query->whereHas('class.students', function ($q) use ($user) {
+                // wherePivot() does not work inside whereHas(), so name the pivot column directly
                 $q->where('users.id', $user->id)
-                    ->wherePivot('approval_status', 'Approved');
+                    ->where('class_student.approval_status', 'Approved');
             });
         }
 
